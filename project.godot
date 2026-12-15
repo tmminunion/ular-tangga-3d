@@ -1,0 +1,47 @@
+; Engine configuration file.
+
+config_version=5
+
+[application]
+
+config/name="Ular Tangga 3D"
+config/version="1.0.0"
+config/build_code=1
+config/description="Game papan Ular Tangga 3D Nusantara dengan tangga & ular 3D animasi, dadu 3D, mode Klasik & Turbo Power-Up, Solo AI dan Pass & Play."
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+boot_splash/bg_color=Color(0.0470588, 0.0862745, 0.1882353, 1)
+boot_splash/image="res://assets/boot_splash.png"
+boot_splash/fullsize=false
+config/icon="res://assets/icon_512.png"
+
+[autoload]
+
+Sfx="*res://scripts/Sfx.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[importer_defaults]
+
+texture={
+"compress/lossy_quality": 0.82,
+"compress/mode": 1,
+"mipmaps/generate": false
+}
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.05, 0.08, 0.18, 1)

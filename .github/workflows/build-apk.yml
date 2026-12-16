@@ -172,10 +172,38 @@ jobs:
           prerelease: true
           body: |
             Build Android otomatis untuk **Ular Tangga 3D Nusantara** (`id.nufat.ulartangga3d`).
-            - 4 Tema Papan 3D (Candi Nusantara, Taman Sakura, Kutub Kristal, Neon Cyberpunk)
-            - Tangga & Ular 3D animasi, Dadu 3D, Kamera Orbit 360°
+            - 🏢 **Menara Kota 3D (BARU)**: Gedung 10 lantai × 5 petak (50 petak), tangga kayu, & perosotan spiral merah-kuning
+            - 🎲 4 Tema Papan Klasik 10×10 (Candi Nusantara, Taman Sakura, Kutub Kristal, Neon Cyberpunk)
+            - Tangga, Ular & Perosotan 3D animasi, Dadu 3D, Kamera Orbit 360° + Auto-Follow Vertikal
             - Mode Klasik & Turbo Power-Up (Tameng Anti-Ular & Boost +3), 2P–4P Solo AI & Pass & Play
           files: |
             Ular-Tangga-3D-*.apk
             Ular-Tangga-3D-*.aab
           fail_on_unmatched_files: false
+
+      - name: Send APK to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets belum diset, skip kirim Telegram."
+            exit 0
+          fi
+          APK_FILE="Ular-Tangga-3D-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk"
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${{ steps.meta.outputs.release_tag }}"
+          CAPTION="🎲 Ular Tangga 3D v${{ steps.meta.outputs.version_name }} (code ${{ steps.meta.outputs.version_code }})
+          🏢 Mode Menara Kota 3D + 4 Papan Klasik 10x10
+          🔗 ${RELEASE_URL}"
+          FILE_SIZE=$(stat -c%s "$APK_FILE")
+          if [ "$FILE_SIZE" -le 50000000 ]; then
+            curl -fsSL -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+              -F "chat_id=${TELEGRAM_CHAT_ID}" \
+              -F "document=@${APK_FILE}" \
+              -F "caption=${CAPTION}" > /dev/null
+            echo "APK terkirim ke Telegram (${FILE_SIZE} bytes)."
+          else
+            curl -fsSL -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              -d "chat_id=${TELEGRAM_CHAT_ID}" \
+              --data-urlencode "text=${CAPTION} (APK >50MB, download via link Release)" > /dev/null
+          fi

@@ -1,10 +1,32 @@
 extends RefCounted
 class_name BoardThemes
 
-# Katalog 4 tema papan Ular Tangga 3D Nusantara & Fantasi
+# Katalog arena Ular Tangga 3D: Menara 3D (Featured) + 4 Papan Klasik 10x10
 const THEMES: Array[Dictionary] = [
 	{
+		"id": "menara_kota",
+		"layout": "tower",
+		"max_tile": 50,
+		"name": "Menara Kota 3D",
+		"subtitle": "Gedung 10 lantai, tangga kayu & perosotan spiral merah-kuning (50 petak)",
+		"accent": Color(1.0, 0.80, 0.16),
+		"bg_color": Color(0.18, 0.56, 0.96),
+		"frame_color": Color(0.12, 0.36, 0.78),
+		"tile_a": Color(0.96, 0.94, 0.88),
+		"tile_b": Color(0.86, 0.90, 0.96),
+		"tile_special": Color(1.0, 0.82, 0.18),
+		"ladder_rail": Color(0.82, 0.48, 0.16),
+		"ladder_rung": Color(0.98, 0.72, 0.28),
+		"snake_body": Color(0.94, 0.18, 0.14),
+		"snake_stripe": Color(1.0, 0.82, 0.10),
+		"ladders": {3: 13, 9: 19, 17: 27, 22: 33, 31: 42, 37: 47},
+		"snakes": {15: 5, 24: 11, 34: 18, 41: 25, 45: 28, 49: 32},
+		"stars": [7, 14, 21, 29, 36, 44],
+	},
+	{
 		"id": "candi_nusantara",
+		"layout": "flat",
+		"max_tile": 100,
 		"name": "Candi Nusantara",
 		"subtitle": "Batu andesit hangat, tangga bambu emas & naga zamrud",
 		"accent": Color(1.0, 0.78, 0.22),
@@ -23,6 +45,8 @@ const THEMES: Array[Dictionary] = [
 	},
 	{
 		"id": "taman_sakura",
+		"layout": "flat",
+		"max_tile": 100,
 		"name": "Taman Sakura",
 		"subtitle": "Marmer merah muda, jembatan kayu merah & ular koi",
 		"accent": Color(1.0, 0.56, 0.78),
@@ -41,6 +65,8 @@ const THEMES: Array[Dictionary] = [
 	},
 	{
 		"id": "kutub_kristal",
+		"layout": "flat",
+		"max_tile": 100,
 		"name": "Kutub Kristal",
 		"subtitle": "Es berkilau aurora, tangga kristal & ular frost",
 		"accent": Color(0.36, 0.88, 1.0),
@@ -59,6 +85,8 @@ const THEMES: Array[Dictionary] = [
 	},
 	{
 		"id": "neon_cyber",
+		"layout": "flat",
+		"max_tile": 100,
 		"name": "Neon Cyberpunk",
 		"subtitle": "Sirkuit futuristik gelap, tangga plasma & ular laser",
 		"accent": Color(0.18, 0.96, 0.86),

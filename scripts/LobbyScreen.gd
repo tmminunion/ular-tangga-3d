@@ -2,7 +2,7 @@ extends Control
 
 signal start_game_requested(opts: Dictionary)
 
-var _sel_theme: String = "candi_nusantara"
+var _sel_theme: String = "menara_kota"
 var _sel_players: int = 2
 var _sel_pass_play: bool = false
 var _sel_turbo: bool = true
@@ -107,10 +107,36 @@ func _build_ui() -> void:
 	left_panel.add_child(l_vb)
 
 	var l_hdr := Label.new()
-	l_hdr.text = "PILIH ARENA PAPAN 3D"
+	l_hdr.text = "PILIH ARENA 3D (MENARA & PAPAN KLASIK)"
 	l_hdr.add_theme_font_size_override("font_size", 16)
 	l_hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
 	l_vb.add_child(l_hdr)
+
+	_theme_btns.clear()
+
+	# Kartu UNGGULAN lebar penuh untuk Menara 3D
+	var featured_t: Dictionary = BoardThemes.THEMES[0]
+	var ft_id: String = String(featured_t["id"])
+	var ft_btn := Button.new()
+	ft_btn.focus_mode = Control.FOCUS_NONE
+	ft_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ft_btn.custom_minimum_size = Vector2(0, 94)
+	ft_btn.text = "🏢  %s  [UNGGULAN · 10 LANTAI]\n%s" % [String(featured_t["name"]).to_upper(), String(featured_t["subtitle"])]
+	ft_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ft_btn.add_theme_font_size_override("font_size", 16)
+	ft_btn.pressed.connect(func():
+		_sel_theme = ft_id
+		_play_click()
+		_refresh_selection()
+	)
+	l_vb.add_child(ft_btn)
+	_theme_btns[ft_id] = ft_btn
+
+	var flat_lbl := Label.new()
+	flat_lbl.text = "🎲  PAPAN KLASIK 10×10 (100 PETAK)"
+	flat_lbl.add_theme_font_size_override("font_size", 13)
+	flat_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 1.0))
+	l_vb.add_child(flat_lbl)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -120,8 +146,8 @@ func _build_ui() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	l_vb.add_child(grid)
 
-	_theme_btns.clear()
-	for t in BoardThemes.THEMES:
+	for i in range(1, BoardThemes.THEMES.size()):
+		var t: Dictionary = BoardThemes.THEMES[i]
 		var tid: String = String(t["id"])
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
@@ -129,7 +155,7 @@ func _build_ui() -> void:
 		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		btn.text = "%s\n%s" % [String(t["name"]).to_upper(), String(t["subtitle"])]
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.add_theme_font_size_override("font_size", 15)
+		btn.add_theme_font_size_override("font_size", 14)
 		btn.pressed.connect(func():
 			_sel_theme = tid
 			_play_click()

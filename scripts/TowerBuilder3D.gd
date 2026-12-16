@@ -4,11 +4,11 @@ class_name TowerBuilder3D
 const FLOORS: int = 10
 const COLS: int = 5
 const MAX_TILE: int = 50
-const FLOOR_H: float = 1.62
-const TILE_STEP_X: float = 1.50
-const TOWER_W: float = 8.40
+const FLOOR_H: float = 1.90
+const TILE_STEP_X: float = 1.56
+const TOWER_W: float = 8.80
 const TOWER_D: float = 4.20
-const BALCONY_Z: float = 2.45
+const BALCONY_Z: float = 2.95
 
 # Warna plang nomor lantai 1..10 sesuai referensi Menara Ular Tangga
 const FLOOR_BADGE_COLORS: Array[Color] = [
@@ -33,27 +33,27 @@ static func tile_to_world(tile_num: int, y_offset: float = 0.0) -> Vector3:
 	var fl: int = idx / COLS
 	var c_raw: int = idx % COLS
 	var c: int = c_raw if (fl % 2 == 0) else (COLS - 1 - c_raw)
-	var wx: float = -3.0 + float(c) * TILE_STEP_X
-	var wy: float = 0.28 + float(fl) * FLOOR_H + y_offset
+	var wx: float = -3.12 + float(c) * TILE_STEP_X
+	var wy: float = 0.32 + float(fl) * FLOOR_H + y_offset
 	return Vector3(wx, wy, BALCONY_Z)
 
 # Jalur kurva spiral merah-kuning di sisi kanan gedung saat pion meluncur turun
 static func sample_slide_point(from_pos: Vector3, to_pos: Vector3, t: float) -> Vector3:
 	var u: float = clampf(t, 0.0, 1.0)
-	if u < 0.16:
-		var k: float = u / 0.16
-		var entry := Vector3(5.35, from_pos.y + 0.15, 2.2)
+	if u < 0.15:
+		var k: float = u / 0.15
+		var entry := Vector3(5.65, from_pos.y + 0.18, 2.35)
 		return from_pos.lerp(entry, k)
-	elif u > 0.84:
-		var k2: float = (u - 0.84) / 0.16
-		var exit_p := Vector3(5.25, to_pos.y + 0.20, 2.35)
+	elif u > 0.85:
+		var k2: float = (u - 0.85) / 0.15
+		var exit_p := Vector3(5.45, to_pos.y + 0.22, 2.55)
 		return exit_p.lerp(to_pos, k2)
 	else:
-		var k_mid: float = (u - 0.16) / 0.68
-		var sy: float = lerpf(from_pos.y + 0.15, to_pos.y + 0.20, k_mid)
-		var ang: float = k_mid * TAU * 1.25
-		var sx: float = 5.45 + cos(ang) * 1.15
-		var sz: float = 1.65 + sin(ang) * 1.45
+		var k_mid: float = (u - 0.15) / 0.70
+		var sy: float = lerpf(from_pos.y + 0.18, to_pos.y + 0.22, k_mid)
+		var ang: float = k_mid * TAU * 1.35
+		var sx: float = 5.75 + cos(ang) * 1.25
+		var sz: float = 1.75 + sin(ang) * 1.55
 		return Vector3(sx, sy, sz)
 
 static func _make_mat(col: Color, rough: float = 0.45, metal: float = 0.10, emit_strength: float = 0.0, alpha: float = 1.0) -> StandardMaterial3D:
@@ -115,39 +115,39 @@ static func _build_plaza_and_entrance(root: Node3D) -> void:
 	var blue_gate_mat := _make_mat(Color(0.10, 0.42, 0.90), 0.28, 0.25, 0.14)
 
 	# Lantai plaza luas
-	_add_box(root, Vector3(38.0, 0.40, 26.0), Vector3(0.0, -0.22, 2.0), plaza_mat)
-	_add_box(root, Vector3(16.0, 0.10, 10.0), Vector3(0.0, 0.02, 1.5), border_mat)
+	_add_box(root, Vector3(40.0, 0.40, 28.0), Vector3(0.0, -0.22, 2.5), plaza_mat)
+	_add_box(root, Vector3(17.0, 0.10, 11.0), Vector3(0.0, 0.02, 2.0), border_mat)
 
 	# Karpet merah START bertangga di depan pintu masuk
 	for s in range(5):
-		var sy: float = 0.06 + float(s) * 0.06
-		var sz: float = 5.2 - float(s) * 0.36
-		_add_box(root, Vector3(2.8, 0.12, 0.42), Vector3(0.0, sy, sz), carpet_mat)
+		var sy: float = 0.06 + float(s) * 0.05
+		var sz: float = 6.2 - float(s) * 0.38
+		_add_box(root, Vector3(2.9, 0.12, 0.44), Vector3(0.0, sy, sz), carpet_mat)
 	# Pagar emas kiri-kanan karpet merah
-	for sx in [-1.55, 1.55]:
-		_add_box(root, Vector3(0.22, 0.48, 2.1), Vector3(sx, 0.30, 4.4), gold_mat, Vector3(-12.0, 0.0, 0.0))
+	for sx in [-1.60, 1.60]:
+		_add_box(root, Vector3(0.22, 0.46, 2.2), Vector3(sx, 0.28, 5.4), gold_mat, Vector3(-11.0, 0.0, 0.0))
 
-	# Gerbang START biru berbingkai emas
-	_add_box(root, Vector3(4.2, 0.95, 0.38), Vector3(0.0, 0.66, 3.25), blue_gate_mat)
-	_add_box(root, Vector3(4.42, 0.14, 0.46), Vector3(0.0, 1.16, 3.25), gold_mat)
-	_add_box(root, Vector3(4.42, 0.10, 0.46), Vector3(0.0, 0.16, 3.25), gold_mat)
+	# Gerbang START biru berbingkai emas (diletakkan lebih rendah/depan agar tidak menutup Lantai 1)
+	_add_box(root, Vector3(4.2, 0.78, 0.34), Vector3(0.0, 0.42, 4.35), blue_gate_mat)
+	_add_box(root, Vector3(4.42, 0.12, 0.42), Vector3(0.0, 0.82, 4.35), gold_mat)
+	_add_box(root, Vector3(4.42, 0.10, 0.42), Vector3(0.0, 0.05, 4.35), gold_mat)
 
 	var start_lbl := Label3D.new()
 	start_lbl.text = "★  START  ★"
-	start_lbl.font_size = 54
-	start_lbl.pixel_size = 0.011
+	start_lbl.font_size = 50
+	start_lbl.pixel_size = 0.0105
 	start_lbl.modulate = Color(1.0, 0.98, 0.88)
 	start_lbl.outline_size = 10
 	start_lbl.outline_modulate = Color(0.05, 0.14, 0.42)
-	start_lbl.position = Vector3(0.0, 0.66, 3.48)
+	start_lbl.position = Vector3(0.0, 0.43, 4.56)
 	root.add_child(start_lbl)
 
 	# 2 Banner tiang "ULAR TANGGA" di kiri & kanan depan
 	var pole_mat := _make_mat(Color(0.76, 0.82, 0.90), 0.30, 0.65)
 	var banner_mat := _make_mat(Color(0.08, 0.36, 0.84), 0.35, 0.12)
-	for bx in [-6.4, 6.4]:
+	for bx in [-6.8, 6.8]:
 		var b_node := Node3D.new()
-		b_node.position = Vector3(bx, 0.0, 5.2)
+		b_node.position = Vector3(bx, 0.0, 5.8)
 		root.add_child(b_node)
 		_add_cyl(b_node, 0.09, 0.11, 3.6, Vector3(0.0, 1.8, 0.0), pole_mat)
 		_add_box(b_node, Vector3(1.55, 0.10, 0.10), Vector3(0.0, 3.25, 0.0), gold_mat)
@@ -165,115 +165,136 @@ static func _build_plaza_and_entrance(root: Node3D) -> void:
 
 static func _build_tower_structure(root: Node3D, theme: Dictionary, turbo_mode: bool) -> void:
 	var slab_mat := _make_mat(Color(0.92, 0.86, 0.78), 0.45, 0.08)
-	var trim_mat := _make_mat(Color(0.78, 0.70, 0.60), 0.48, 0.12)
+	var trim_mat := _make_mat(Color(0.76, 0.68, 0.58), 0.48, 0.12)
 	var pillar_mat := _make_mat(Color(0.86, 0.80, 0.74), 0.42, 0.10)
-	var core_mat := _make_mat(Color(0.95, 0.76, 0.48), 0.55, 0.05, 0.32)
-	var glass_mat := _make_mat(Color(0.18, 0.52, 0.88), 0.12, 0.25, 0.06, 0.56)
-	var rail_glass := _make_mat(Color(0.28, 0.72, 0.98), 0.12, 0.20, 0.08, 0.42)
+	var core_mat := _make_mat(Color(0.95, 0.76, 0.48), 0.55, 0.05, 0.30)
+	var glass_mat := _make_mat(Color(0.16, 0.48, 0.86), 0.14, 0.22, 0.06, 0.58)
 	var gold_rail := _make_mat(Color(0.98, 0.78, 0.22), 0.25, 0.65)
+	var slide_chute_mat := _make_mat(Color(0.96, 0.20, 0.14), 0.22, 0.18, 0.16)
 
 	var total_h: float = float(FLOORS) * FLOOR_H + 0.5
 	# Inti gedung hangat di belakang kaca
-	_add_box(root, Vector3(TOWER_W - 0.6, total_h, TOWER_D - 0.9), Vector3(0.0, total_h * 0.5, -0.35), core_mat)
+	_add_box(root, Vector3(TOWER_W - 0.6, total_h, TOWER_D - 0.9), Vector3(0.0, total_h * 0.5, -0.45), core_mat)
 	# Dinding kaca depan gedung
 	_add_box(root, Vector3(TOWER_W - 0.3, total_h, 0.14), Vector3(0.0, total_h * 0.5, 1.55), glass_mat)
 
 	# 4 Pilar vertikal kokoh kiri-kanan fasad
-	for px in [-TOWER_W * 0.5 + 0.18, -1.65, 1.65, TOWER_W * 0.5 - 0.18]:
+	for px in [-TOWER_W * 0.5 + 0.18, -1.75, 1.75, TOWER_W * 0.5 - 0.18]:
 		_add_box(root, Vector3(0.32, total_h + 0.2, 0.32), Vector3(px, total_h * 0.5, 1.72), pillar_mat)
 
 	var ladders: Dictionary = theme["ladders"] as Dictionary
 	var snakes: Dictionary = theme["snakes"] as Dictionary
 	var stars: Array = theme["stars"] as Array
 
-	var mat_a := _make_mat(theme["tile_a"] as Color, 0.42, 0.06)
-	var mat_b := _make_mat(theme["tile_b"] as Color, 0.42, 0.06)
-	var mat_finish := _make_mat(Color(1.0, 0.82, 0.16), 0.20, 0.60, 0.40)
-	var mat_lad := _make_mat(Color(0.34, 0.82, 0.38), 0.35, 0.18, 0.18)
-	var mat_snk := _make_mat(Color(0.94, 0.24, 0.20), 0.32, 0.18, 0.20)
+	var mat_a := _make_mat(theme["tile_a"] as Color, 0.40, 0.06)
+	var mat_b := _make_mat(theme["tile_b"] as Color, 0.40, 0.06)
+	var mat_finish := _make_mat(Color(1.0, 0.82, 0.16), 0.20, 0.60, 0.42)
+	var mat_lad := _make_mat(Color(0.20, 0.78, 0.32), 0.32, 0.18, 0.22)
+	var mat_snk := _make_mat(Color(0.94, 0.20, 0.18), 0.30, 0.18, 0.24)
 	var mat_star := _make_mat(Color(1.0, 0.82, 0.18), 0.25, 0.45, 0.32)
 
 	var tile_box := BoxMesh.new()
-	tile_box.size = Vector3(1.26, 0.10, 1.05)
+	tile_box.size = Vector3(1.36, 0.16, 1.24)
 
-	# Bangun 10 lantai balkon + plang angka warna-warni + ubin petak
+	# Bangun 10 lantai balkon + plang angka warna-warni (di dinding belakang atas agar TIDAK menutupi pion!)
 	for fl in range(FLOORS):
-		var fy: float = 0.15 + float(fl) * FLOOR_H
-		# Pelat balkon lantai
-		_add_box(root, Vector3(TOWER_W + 0.85, 0.24, TOWER_D + 1.55), Vector3(0.0, fy, 0.45), slab_mat)
-		_add_box(root, Vector3(TOWER_W + 0.94, 0.09, TOWER_D + 1.64), Vector3(0.0, fy - 0.09, 0.45), trim_mat)
+		var fy: float = 0.16 + float(fl) * FLOOR_H
+		# Pelat balkon lebar ke depan agar pion berdiri leluasa & 100% terlihat
+		_add_box(root, Vector3(TOWER_W + 0.90, 0.26, TOWER_D + 2.35), Vector3(0.0, fy, 0.85), slab_mat)
+		_add_box(root, Vector3(TOWER_W + 0.98, 0.10, TOWER_D + 2.44), Vector3(0.0, fy - 0.10, 0.85), trim_mat)
 
-		# Pagar kaca tipis di tepi depan balkon (kiri & kanan plang nomor)
-		_add_box(root, Vector3(3.35, 0.42, 0.06), Vector3(-2.65, fy + 0.33, 3.04), rail_glass)
-		_add_box(root, Vector3(3.35, 0.42, 0.06), Vector3(2.65, fy + 0.33, 3.04), rail_glass)
-		_add_box(root, Vector3(TOWER_W + 0.72, 0.06, 0.09), Vector3(0.0, fy + 0.56, 3.04), gold_rail)
+		# Lis emas tipis di bibir depan balkon (rendah agar pion tidak terhalang)
+		_add_box(root, Vector3(TOWER_W + 0.84, 0.08, 0.10), Vector3(0.0, fy + 0.16, 3.68), gold_rail)
 
-		# Plang Nomor Lantai 1..10 Warna-Warni besar di tengah fasad
+		# Plang Nomor Lantai 1..10 Warna-Warni di dinding tengah belakang balkon (jelas terlihat & tidak menghalangi pion!)
 		var badge_col: Color = FLOOR_BADGE_COLORS[fl % FLOOR_BADGE_COLORS.size()]
-		var badge_mat := _make_mat(badge_col, 0.26, 0.18, 0.18)
-		_add_box(root, Vector3(1.18, 1.02, 0.20), Vector3(0.0, fy + 0.72, 3.12), badge_mat)
+		var badge_mat := _make_mat(badge_col, 0.26, 0.18, 0.22)
+		_add_box(root, Vector3(1.16, 0.92, 0.18), Vector3(0.0, fy + 1.15, 1.72), badge_mat)
 		var fl_lbl := Label3D.new()
-		fl_lbl.text = str(fl + 1)
-		fl_lbl.font_size = 76
-		fl_lbl.pixel_size = 0.011
+		fl_lbl.text = "LT.%d" % (fl + 1)
+		fl_lbl.font_size = 56
+		fl_lbl.pixel_size = 0.010
 		fl_lbl.modulate = Color(1.0, 1.0, 1.0)
-		fl_lbl.outline_size = 12
+		fl_lbl.outline_size = 11
 		fl_lbl.outline_modulate = Color(0.06, 0.08, 0.16)
-		fl_lbl.position = Vector3(0.0, fy + 0.72, 3.25)
+		fl_lbl.position = Vector3(0.0, fy + 1.15, 1.84)
 		root.add_child(fl_lbl)
+
+		# Panah arah lantai di dinding kaca kiri & kanan (jelas menunjukkan zig-zag → atau ←)
+		var dir_arrow: String = "▶  ▶  ▶" if (fl % 2 == 0) else "◀  ◀  ◀"
+		var dir_lbl := Label3D.new()
+		dir_lbl.text = dir_arrow
+		dir_lbl.font_size = 34
+		dir_lbl.pixel_size = 0.008
+		dir_lbl.modulate = Color(1.0, 0.94, 0.62, 0.85)
+		dir_lbl.outline_size = 6
+		dir_lbl.outline_modulate = Color(0.06, 0.12, 0.28, 0.75)
+		dir_lbl.position = Vector3(-2.65 if (fl % 2 == 0) else 2.65, fy + 1.18, 1.78)
+		root.add_child(dir_lbl)
 
 		# 5 Ubin petak di atas balkon lantai ini
 		for c_raw in range(COLS):
 			var tile_num: int = fl * COLS + c_raw + 1
 			var pos: Vector3 = tile_to_world(tile_num, 0.0)
+			var is_lad: bool = ladders.has(tile_num)
+			var is_snk: bool = snakes.has(tile_num)
+			var is_star: bool = turbo_mode and stars.has(tile_num)
+
 			var mi := MeshInstance3D.new()
 			mi.mesh = tile_box
-			mi.position = Vector3(pos.x, pos.y - 0.05, pos.z)
+			mi.position = Vector3(pos.x, pos.y - 0.08, pos.z)
 			if tile_num == MAX_TILE:
 				mi.material_override = mat_finish
-			elif ladders.has(tile_num):
+			elif is_lad:
 				mi.material_override = mat_lad
-			elif snakes.has(tile_num):
+			elif is_snk:
 				mi.material_override = mat_snk
-			elif turbo_mode and stars.has(tile_num):
+			elif is_star:
 				mi.material_override = mat_star
 			else:
 				mi.material_override = mat_a if ((fl + c_raw) % 2 == 0) else mat_b
 			root.add_child(mi)
 
-			# Label nomor petak kecil menghadap depan+atas agar mudah dibaca
-			var tlbl := Label3D.new()
+			# Label nomor petak BESAR menghadap langsung ke kamera di sisi depan tiap ubin!
+			var front_lbl := Label3D.new()
 			if tile_num == MAX_TILE:
-				tlbl.text = "50👑"
-			elif turbo_mode and stars.has(tile_num):
-				tlbl.text = "★%d" % tile_num
+				front_lbl.text = "50 👑"
+			elif is_lad:
+				front_lbl.text = "%d 🪜%d" % [tile_num, int(ladders[tile_num])]
+			elif is_snk:
+				front_lbl.text = "%d 🎢%d" % [tile_num, int(snakes[tile_num])]
+			elif is_star:
+				front_lbl.text = "★ %d" % tile_num
 			else:
-				tlbl.text = str(tile_num)
-			tlbl.font_size = 38
-			tlbl.pixel_size = 0.0085
-			tlbl.modulate = Color(1.0, 0.98, 0.85) if (tile_num == MAX_TILE or ladders.has(tile_num) or snakes.has(tile_num)) else Color(0.12, 0.16, 0.26)
-			tlbl.outline_size = 7
-			tlbl.outline_modulate = Color(0.05, 0.08, 0.16, 0.85)
-			tlbl.rotation_degrees = Vector3(-58.0, 0.0, 0.0)
-			tlbl.position = Vector3(pos.x, pos.y + 0.05, pos.z + 0.20)
-			root.add_child(tlbl)
+				front_lbl.text = str(tile_num)
+			front_lbl.font_size = 44 if (not is_lad and not is_snk) else 34
+			front_lbl.pixel_size = 0.0085
+			front_lbl.modulate = Color(1.0, 0.98, 0.85) if (tile_num == MAX_TILE or is_lad or is_snk or is_star) else Color(0.10, 0.14, 0.24)
+			front_lbl.outline_size = 8
+			front_lbl.outline_modulate = Color(0.05, 0.08, 0.16, 0.92)
+			front_lbl.position = Vector3(pos.x, pos.y - 0.06, pos.z + 0.66)
+			root.add_child(front_lbl)
+
+			# Jika petak perosotan di sisi kanan, pasang corong merah-kuning menyambung ke perosotan spiral!
+			if is_snk and pos.x > 2.0:
+				_add_box(root, Vector3(1.45, 0.14, 0.85), Vector3(pos.x + 1.25, pos.y - 0.04, pos.z - 0.35), slide_chute_mat, Vector3(0.0, 0.0, -10.0))
 
 	# Pelat atap lantai 10
-	var roof_y: float = 0.15 + float(FLOORS) * FLOOR_H
-	_add_box(root, Vector3(TOWER_W + 1.0, 0.36, TOWER_D + 1.65), Vector3(0.0, roof_y, 0.45), gold_rail)
+	var roof_y: float = 0.16 + float(FLOORS) * FLOOR_H
+	_add_box(root, Vector3(TOWER_W + 1.0, 0.36, TOWER_D + 2.40), Vector3(0.0, roof_y, 0.85), gold_rail)
 
 static func _build_crown_header(root: Node3D) -> void:
-	var base_y: float = 0.35 + float(FLOORS) * FLOOR_H
+	var base_y: float = 0.36 + float(FLOORS) * FLOOR_H
 	var gold_mat := _make_mat(Color(1.0, 0.78, 0.14), 0.22, 0.68, 0.22)
 	var royal_mat := _make_mat(Color(0.24, 0.16, 0.62), 0.32, 0.22, 0.18)
 	var star_mat := _make_mat(Color(1.0, 0.86, 0.18), 0.20, 0.55, 0.45)
 
 	# Kubah & papan plang utama "ULAR TANGGA"
-	_add_box(root, Vector3(7.6, 2.35, 1.15), Vector3(0.0, base_y + 1.25, 1.35), gold_mat)
-	_add_box(root, Vector3(7.0, 1.95, 1.25), Vector3(0.0, base_y + 1.25, 1.42), royal_mat)
+	_add_box(root, Vector3(7.8, 2.35, 1.15), Vector3(0.0, base_y + 1.25, 1.35), gold_mat)
+	_add_box(root, Vector3(7.2, 1.95, 1.25), Vector3(0.0, base_y + 1.25, 1.42), royal_mat)
 
 	# Menara kubah kecil kiri-kanan atap
-	for sx in [-4.15, 4.15]:
+	for sx in [-4.30, 4.30]:
 		_add_cyl(root, 0.65, 0.78, 1.8, Vector3(sx, base_y + 0.9, 1.25), gold_mat)
 		_add_cyl(root, 0.08, 0.65, 0.7, Vector3(sx, base_y + 2.1, 1.25), star_mat)
 
@@ -305,7 +326,7 @@ static func _build_crown_header(root: Node3D) -> void:
 	root.add_child(top_dice)
 
 	# Bintang emas kiri & kanan atas
-	for sx in [-3.15, 3.15]:
+	for sx in [-3.25, 3.25]:
 		var st := Label3D.new()
 		st.text = "★"
 		st.font_size = 92
@@ -322,23 +343,23 @@ static func _build_left_grand_stairs(root: Node3D) -> void:
 	var lamp_mat := _make_mat(Color(1.0, 0.86, 0.28), 0.15, 0.10, 1.15)
 	var lamp_cap := _make_mat(Color(0.32, 0.36, 0.46), 0.35, 0.45)
 
-	var total_steps: int = 38
-	var top_y: float = float(FLOORS - 1) * FLOOR_H + 0.35
+	var total_steps: int = 42
+	var top_y: float = float(FLOORS - 1) * FLOOR_H + 0.38
 	for i in range(total_steps):
 		var t: float = float(i) / float(total_steps - 1)
 		var sy: float = lerpf(0.18, top_y, t)
-		var sz: float = lerpf(4.40, 1.20, t)
-		var sx: float = lerpf(-5.35, -4.95, t)
-		_add_box(root, Vector3(1.55, 0.22, 0.52), Vector3(sx, sy, sz), step_mat)
-		_add_box(root, Vector3(0.16, 0.55, 0.52), Vector3(sx - 0.82, sy + 0.22, sz), rail_mat)
-		_add_box(root, Vector3(0.16, 0.55, 0.52), Vector3(sx + 0.82, sy + 0.22, sz), rail_mat)
+		var sz: float = lerpf(4.90, 1.40, t)
+		var sx: float = lerpf(-5.65, -5.25, t)
+		_add_box(root, Vector3(1.55, 0.22, 0.54), Vector3(sx, sy, sz), step_mat)
+		_add_box(root, Vector3(0.16, 0.55, 0.54), Vector3(sx - 0.82, sy + 0.22, sz), rail_mat)
+		_add_box(root, Vector3(0.16, 0.55, 0.54), Vector3(sx + 0.82, sy + 0.22, sz), rail_mat)
 
 	# Lampu lentera kuning hangat di setiap lantai tangga kiri
 	for fl in range(FLOORS):
 		var t: float = float(fl) / float(FLOORS - 1)
 		var ly: float = lerpf(0.85, top_y + 0.72, t)
-		var lz: float = lerpf(4.35, 1.25, t)
-		var lx: float = lerpf(-5.35, -4.95, t)
+		var lz: float = lerpf(4.85, 1.45, t)
+		var lx: float = lerpf(-5.65, -5.25, t)
 		for side_x in [-0.82, 0.82]:
 			_add_cyl(root, 0.13, 0.13, 0.32, Vector3(lx + side_x, ly, lz), lamp_mat)
 			_add_box(root, Vector3(0.30, 0.08, 0.30), Vector3(lx + side_x, ly + 0.18, lz), lamp_cap)
@@ -348,21 +369,21 @@ static func _build_right_spiral_slide(root: Node3D) -> void:
 	var yellow_mat := _make_mat(Color(1.0, 0.80, 0.10), 0.20, 0.18, 0.14)
 	var support_mat := _make_mat(Color(0.68, 0.74, 0.84), 0.35, 0.55)
 
-	var segs: int = 84
-	var top_y: float = float(FLOORS - 1) * FLOOR_H + 0.35
+	var segs: int = 92
+	var top_y: float = float(FLOORS - 1) * FLOOR_H + 0.45
 	var bot_y: float = 0.55
 
 	# Tiang penyangga vertikal di sisi kanan perosotan
-	_add_cyl(root, 0.16, 0.18, top_y, Vector3(5.45, top_y * 0.5, 1.65), support_mat)
+	_add_cyl(root, 0.16, 0.18, top_y, Vector3(5.85, top_y * 0.5, 1.75), support_mat)
 
 	var prev_p := Vector3.ZERO
 	for i in range(segs + 1):
 		var t: float = float(i) / float(segs)
 		var sy: float = lerpf(top_y, bot_y, t)
-		var ang: float = t * TAU * 2.15 + 0.35
-		var rad_x: float = 1.38
-		var rad_z: float = 1.58
-		var pt := Vector3(5.55 + cos(ang) * rad_x, sy, 1.65 + sin(ang) * rad_z)
+		var ang: float = t * TAU * 2.20 + 0.35
+		var rad_x: float = 1.42
+		var rad_z: float = 1.62
+		var pt := Vector3(5.90 + cos(ang) * rad_x, sy, 1.75 + sin(ang) * rad_z)
 
 		if i > 0:
 			var diff: Vector3 = pt - prev_p
@@ -376,21 +397,22 @@ static func _build_right_spiral_slide(root: Node3D) -> void:
 				holder.look_at(pt, Vector3.UP)
 
 				# Alas perosotan cekung (trough) + dinding samping kiri-kanan
-				_add_box(holder, Vector3(1.12, 0.14, seg_len + 0.16), Vector3(0.0, -0.18, 0.0), band_mat)
-				_add_box(holder, Vector3(0.14, 0.44, seg_len + 0.16), Vector3(-0.54, 0.02, 0.0), band_mat, Vector3(0.0, 0.0, -14.0))
-				_add_box(holder, Vector3(0.14, 0.44, seg_len + 0.16), Vector3(0.54, 0.02, 0.0), band_mat, Vector3(0.0, 0.0, 14.0))
+				_add_box(holder, Vector3(1.16, 0.14, seg_len + 0.18), Vector3(0.0, -0.18, 0.0), band_mat)
+				_add_box(holder, Vector3(0.14, 0.46, seg_len + 0.18), Vector3(-0.56, 0.02, 0.0), band_mat, Vector3(0.0, 0.0, -14.0))
+				_add_box(holder, Vector3(0.14, 0.46, seg_len + 0.18), Vector3(0.56, 0.02, 0.0), band_mat, Vector3(0.0, 0.0, 14.0))
 		prev_p = pt
 
 static func _build_ladders(root: Node3D, theme: Dictionary) -> void:
 	var ladders: Dictionary = theme["ladders"] as Dictionary
-	var rail_mat := _make_mat(theme["ladder_rail"] as Color, 0.38, 0.18, 0.10)
-	var rung_mat := _make_mat(theme["ladder_rung"] as Color, 0.32, 0.22, 0.14)
+	var rail_mat := _make_mat(theme["ladder_rail"] as Color, 0.38, 0.18, 0.12)
+	var rung_mat := _make_mat(theme["ladder_rung"] as Color, 0.32, 0.22, 0.16)
 
 	for from_k in ladders.keys():
 		var start_t: int = int(from_k)
 		var end_t: int = int(ladders[from_k])
-		var p1: Vector3 = tile_to_world(start_t, 0.08) + Vector3(0.0, 0.0, 0.62)
-		var p2: Vector3 = tile_to_world(end_t, 0.08) + Vector3(0.0, 0.0, 0.62)
+		# Diletakkan sedikit di belakang tepi pion agar menghubungkan lantai tanpa menghalangi nomor petak
+		var p1: Vector3 = tile_to_world(start_t, 0.06) + Vector3(0.0, 0.0, -0.58)
+		var p2: Vector3 = tile_to_world(end_t, 0.06) + Vector3(0.0, 0.0, -0.58)
 		_build_vertical_ladder(root, p1, p2, rail_mat, rung_mat)
 
 static func _build_vertical_ladder(root: Node3D, p1: Vector3, p2: Vector3, rail_mat: Material, rung_mat: Material) -> void:
@@ -405,15 +427,15 @@ static func _build_vertical_ladder(root: Node3D, p1: Vector3, p2: Vector3, rail_
 	holder.look_at(p2, Vector3.BACK)
 
 	# 2 rel kayu vertikal
-	for sx in [-0.26, 0.26]:
-		_add_box(holder, Vector3(0.085, 0.085, length), Vector3(sx, 0.0, 0.0), rail_mat)
+	for sx in [-0.28, 0.28]:
+		_add_box(holder, Vector3(0.09, 0.09, length), Vector3(sx, 0.0, 0.0), rail_mat)
 
 	# Anak tangga kayu
-	var rungs: int = maxi(4, int(floor(length / 0.42)))
+	var rungs: int = maxi(4, int(floor(length / 0.44)))
 	for i in range(1, rungs):
 		var t: float = float(i) / float(rungs)
 		var rz: float = lerpf(length * 0.5, -length * 0.5, t)
-		_add_box(holder, Vector3(0.56, 0.065, 0.075), Vector3(0.0, 0.0, rz), rung_mat)
+		_add_box(holder, Vector3(0.60, 0.07, 0.08), Vector3(0.0, 0.0, rz), rung_mat)
 
 static func _build_scenery(root: Node3D) -> void:
 	var leaf_a := _make_mat(Color(0.24, 0.72, 0.22), 0.65, 0.02)
@@ -425,10 +447,10 @@ static func _build_scenery(root: Node3D) -> void:
 
 	# Pepohonan & semak hijau di kiri-kanan plaza
 	var bush_positions: Array[Vector3] = [
-		Vector3(-4.2, 0.45, 5.2), Vector3(-2.8, 0.38, 5.5),
-		Vector3(2.8, 0.38, 5.5), Vector3(4.2, 0.45, 5.2),
-		Vector3(-8.4, 0.80, 2.6), Vector3(-9.5, 0.95, -0.5),
-		Vector3(8.6, 0.80, 2.8), Vector3(9.6, 0.95, -0.4),
+		Vector3(-4.4, 0.45, 5.8), Vector3(-3.0, 0.38, 6.1),
+		Vector3(3.0, 0.38, 6.1), Vector3(4.4, 0.45, 5.8),
+		Vector3(-8.8, 0.80, 2.8), Vector3(-9.9, 0.95, -0.5),
+		Vector3(9.0, 0.80, 2.9), Vector3(10.0, 0.95, -0.4),
 	]
 	var sph := SphereMesh.new()
 	sph.radial_segments = 12
@@ -448,12 +470,12 @@ static func _build_scenery(root: Node3D) -> void:
 
 	# Siluet gedung kota modern di latar belakang
 	var bg_buildings: Array[Array] = [
-		[Vector3(-13.5, 6.0, -7.5), Vector3(3.6, 12.0, 3.6), true],
-		[Vector3(-10.2, 4.5, -10.0), Vector3(2.8, 9.0, 2.8), false],
-		[Vector3(13.2, 6.5, -7.0), Vector3(3.8, 13.0, 3.8), true],
-		[Vector3(10.0, 4.2, -9.8), Vector3(2.8, 8.4, 2.8), false],
-		[Vector3(-16.5, 3.8, -4.5), Vector3(3.2, 7.6, 3.2), false],
-		[Vector3(16.2, 4.4, -4.2), Vector3(3.2, 8.8, 3.2), true],
+		[Vector3(-14.0, 6.5, -7.8), Vector3(3.6, 13.0, 3.6), true],
+		[Vector3(-10.6, 4.8, -10.5), Vector3(2.8, 9.6, 2.8), false],
+		[Vector3(13.8, 7.0, -7.2), Vector3(3.8, 14.0, 3.8), true],
+		[Vector3(10.4, 4.5, -10.0), Vector3(2.8, 9.0, 2.8), false],
+		[Vector3(-17.0, 4.2, -4.5), Vector3(3.2, 8.4, 3.2), false],
+		[Vector3(16.8, 4.8, -4.2), Vector3(3.2, 9.6, 3.2), true],
 	]
 	for b in bg_buildings:
 		var pos: Vector3 = b[0] as Vector3
@@ -463,10 +485,10 @@ static func _build_scenery(root: Node3D) -> void:
 
 	# Awan putih stylized melayang di langit
 	var clouds: Array[Vector3] = [
-		Vector3(-12.5, 16.5, -8.5),
-		Vector3(12.0, 18.2, -9.0),
-		Vector3(-7.5, 22.0, -11.0),
-		Vector3(8.5, 21.5, -10.5),
+		Vector3(-12.5, 19.0, -8.5),
+		Vector3(12.2, 20.5, -9.0),
+		Vector3(-7.5, 24.5, -11.0),
+		Vector3(8.5, 24.0, -10.5),
 	]
 	for cp in clouds:
 		for off in [Vector3(-1.1, -0.1, 0.0), Vector3(0.0, 0.25, 0.0), Vector3(1.1, -0.1, 0.0)]:

@@ -12,6 +12,7 @@ var _human_count: int = 1
 
 var _players: Array[Dictionary] = []
 var _pawns: Array[Node3D] = []
+var _active_ring: MeshInstance3D = null
 var _turn_idx: int = 0
 var _six_streak: int = 0
 var _is_busy: bool = false
@@ -46,9 +47,9 @@ func setup_match(opts: Dictionary) -> void:
 
 	if _is_tower:
 		_cam_yaw = 0.0
-		_cam_pitch = -8.0
-		_cam_dist = 21.0
-		_cam_target_y = 6.8
+		_cam_pitch = -14.0
+		_cam_dist = 15.2
+		_cam_target_y = 2.2
 	else:
 		_cam_yaw = 0.0
 		_cam_pitch = -52.0
@@ -120,16 +121,22 @@ func _update_camera() -> void:
 	_cam.position = Vector3(sin(yaw_r) * horiz, cy, cos(yaw_r) * horiz)
 	_cam.look_at(Vector3(0.0, _cam_target_y, 0.0), Vector3.UP)
 
-func _focus_camera_on_tile(tile_num: int) -> void:
+func _focus_camera_on_tile(tile_num: int, reset_dist: bool = false) -> void:
 	if not _is_tower:
 		return
 	var pos: Vector3 = TowerBuilder3D.tile_to_world(tile_num, 0.0)
-	var dst_y: float = clampf(pos.y + 1.4, 5.2, 14.2)
+	var dst_y: float = clampf(pos.y + 1.2, 2.2, 16.8)
 	var tw := create_tween()
+	tw.set_parallel(true)
 	tw.tween_method(func(val: float):
 		_cam_target_y = val
 		_update_camera()
-	, _cam_target_y, dst_y, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	, _cam_target_y, dst_y, 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if reset_dist:
+		tw.tween_method(func(d: float):
+			_cam_dist = d
+			_update_camera()
+		, _cam_dist, 15.2, 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _build_players_and_pawns() -> void:
 	_players.clear()
@@ -148,9 +155,47 @@ func _build_players_and_pawns() -> void:
 			"dark": pal["dark"] as Color,
 		})
 		var pawn := BoardBuilder3D.build_pawn(pal["main"] as Color)
+		if _is_tower:
+			pawn.scale = Vector3(1.38, 1.38, 1.38)
+		# Badge penanda pemain (P1/P2/BOT) melayang di atas kepala pion
+		var tag := Label3D.new()
+		tag.text = ("B%d" % (i + 1)) if is_ai else ("P%d" % (i + 1))
+		tag.font_size = 42
+		tag.pixel_size = 0.008
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.modulate = Color(1.0, 1.0, 1.0)
+		tag.outline_size = 10
+		tag.outline_modulate = (pal["dark"] as Color)
+		tag.position = Vector3(0.0, 1.05, 0.0)
+		pawn.add_child(tag)
+
 		pawn.position = _pawn_slot_pos(1, i)
 		add_child(pawn)
 		_pawns.append(pawn)
+
+	# Cincin sorotan emas bercahaya di bawah pion yang sedang giliran
+	var ring_m := CylinderMesh.new()
+	ring_m.top_radius = 0.56 if _is_tower else 0.42
+	ring_m.bottom_radius = 0.62 if _is_tower else 0.46
+	ring_m.height = 0.06
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(1.0, 0.88, 0.20, 0.88)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = Color(1.0, 0.84, 0.16)
+	ring_mat.emission_energy_multiplier = 1.1
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_active_ring = MeshInstance3D.new()
+	_active_ring.mesh = ring_m
+	_active_ring.material_override = ring_mat
+	add_child(_active_ring)
+	_sync_active_ring()
+
+func _sync_active_ring() -> void:
+	if _active_ring == null or _pawns.is_empty():
+		return
+	var p: Node3D = _pawns[_turn_idx % _pawns.size()]
+	if is_instance_valid(p):
+		_active_ring.position = p.position + Vector3(0.0, 0.03, 0.0)
 
 func _pawn_slot_pos(tile_num: int, player_idx: int) -> Vector3:
 	var base: Vector3 = TowerBuilder3D.tile_to_world(tile_num, 0.04) if _is_tower else BoardBuilder3D.tile_to_world(tile_num, 0.04)
@@ -230,31 +275,38 @@ func _build_hud() -> void:
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(sp)
 
-	for cam_item in [["−", "out"], ["+", "in"], ["⟳ RESET", "reset"]]:
+	var cam_btns: Array[Array] = [["🎯 FOKUS", "focus"], ["🏢 FULL", "full"], ["−", "out"], ["+", "in"]] if _is_tower else [["−", "out"], ["+", "in"], ["⟳ RESET", "reset"]]
+	for cam_item in cam_btns:
 		var cb := Button.new()
 		cb.text = String(cam_item[0])
 		cb.focus_mode = Control.FOCUS_NONE
-		cb.custom_minimum_size = Vector2(44 if String(cam_item[1]) != "reset" else 92, 42)
+		var act: String = String(cam_item[1])
+		cb.custom_minimum_size = Vector2(96 if (act == "reset" or act == "focus" or act == "full") else 44, 42)
 		cb.add_theme_font_size_override("font_size", 14)
 		cb.add_theme_stylebox_override("normal", _make_sb(Color(0.07, 0.13, 0.26, 0.88), Color(0.45, 0.75, 1.0, 0.55), 10))
-		var act: String = String(cam_item[1])
 		cb.pressed.connect(func():
-			var min_d: float = 11.0 if _is_tower else 9.5
-			var max_d: float = 30.0 if _is_tower else 22.0
+			var min_d: float = 10.5 if _is_tower else 9.5
+			var max_d: float = 34.0 if _is_tower else 22.0
 			if act == "in":
-				_cam_dist = clampf(_cam_dist - 2.0, min_d, max_d)
+				_cam_dist = clampf(_cam_dist - 2.2, min_d, max_d)
 			elif act == "out":
-				_cam_dist = clampf(_cam_dist + 2.0, min_d, max_d)
+				_cam_dist = clampf(_cam_dist + 2.2, min_d, max_d)
+			elif act == "full":
+				_cam_yaw = 0.0
+				_cam_pitch = -6.0
+				_cam_dist = 27.5
+				_cam_target_y = 9.8
+			elif act == "focus":
+				_cam_yaw = 0.0
+				_cam_pitch = -14.0
+				var cur_p: Dictionary = _players[_turn_idx]
+				_focus_camera_on_tile(int(cur_p["tile"]), true)
+				return
 			else:
 				_cam_yaw = 0.0
-				if _is_tower:
-					_cam_pitch = -8.0
-					_cam_dist = 21.0
-					_cam_target_y = 8.4
-				else:
-					_cam_pitch = -52.0
-					_cam_dist = 15.5
-					_cam_target_y = 0.2
+				_cam_pitch = -52.0
+				_cam_dist = 15.5
+				_cam_target_y = 0.2
 			_update_camera()
 		)
 		top_bar.add_child(cb)
@@ -315,6 +367,24 @@ func _build_hud() -> void:
 	_banner_lbl.add_theme_font_size_override("font_size", 17)
 	_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72))
 	_banner_panel.add_child(_banner_lbl)
+
+	# LEGENDA MINI DI POJOK KIRI BAWAH
+	var leg_panel := PanelContainer.new()
+	leg_panel.anchor_left = 0.0
+	leg_panel.anchor_top = 1.0
+	leg_panel.anchor_bottom = 1.0
+	leg_panel.offset_left = 16
+	leg_panel.offset_top = -50
+	leg_panel.offset_right = 460
+	leg_panel.offset_bottom = -14
+	leg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	leg_panel.add_theme_stylebox_override("panel", _make_sb(Color(0.04, 0.09, 0.20, 0.82), Color(0.32, 0.62, 0.96, 0.45), 10, 1))
+	root.add_child(leg_panel)
+	var leg_lbl := Label.new()
+	leg_lbl.text = "🪜 Hijau = Naik Tangga  ·  🎢 Merah = Perosotan  ·  ★ Emas = Power-Up" if _is_tower else "🪜 Hijau = Naik Tangga  ·  🐍 Merah = Turun Ular  ·  ★ Emas = Power-Up"
+	leg_lbl.add_theme_font_size_override("font_size", 12)
+	leg_lbl.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+	leg_panel.add_child(leg_lbl)
 
 	# BOTTOM-RIGHT ROLL BUTTON + TURN INFO
 	var bot_box := VBoxContainer.new()
@@ -379,6 +449,7 @@ func _refresh_hud() -> void:
 		else:
 			(card["pos_lbl"] as Label).text = "Petak %d / %d" % [p_tile, _max_tile]
 
+	_sync_active_ring()
 	if _game_over:
 		_roll_btn.disabled = true
 		_turn_lbl.text = "Pertandingan Selesai!"
@@ -412,12 +483,14 @@ func _on_roll_pressed() -> void:
 	if sfx != null and sfx.has_method("play_dice"):
 		sfx.call("play_dice")
 
+	var cur: Dictionary = _players[_turn_idx]
+	_focus_camera_on_tile(int(cur["tile"]), false)
 	var roll: int = randi_range(1, 6)
 	await _animate_dice(roll)
 	if not is_inside_tree():
 		return
+	_show_banner("🎲 %s dapat DADU %d!" % [String(cur["name"]), roll], cur["color"] as Color)
 
-	var cur: Dictionary = _players[_turn_idx]
 	var start_tile: int = int(cur["tile"])
 	var pawn: Node3D = _pawns[_turn_idx]
 
@@ -508,15 +581,19 @@ func _on_roll_pressed() -> void:
 
 	_is_busy = false
 	_refresh_hud()
+	if not _game_over:
+		var next_p: Dictionary = _players[_turn_idx]
+		_focus_camera_on_tile(int(next_p["tile"]), false)
 	_check_ai_turn()
 
 func _animate_dice(roll: int) -> void:
 	if _dice_node == null:
 		return
 	_dice_node.visible = true
-	var start_y: float = (_cam_target_y + 2.4) if _is_tower else 3.2
-	var end_y: float = (_cam_target_y + 0.1) if _is_tower else 1.15
-	var dz: float = 5.4 if _is_tower else 0.0
+	_dice_node.scale = Vector3(1.35, 1.35, 1.35) if _is_tower else Vector3.ONE
+	var start_y: float = (_cam_target_y + 2.2) if _is_tower else 3.2
+	var end_y: float = (_cam_target_y - 0.1) if _is_tower else 1.15
+	var dz: float = 6.2 if _is_tower else 0.0
 	_dice_node.position = Vector3(0.0, start_y, dz)
 	var target_rot: Vector3 = _dice_face_rotation(roll)
 	var tw := create_tween()
@@ -525,7 +602,7 @@ func _animate_dice(roll: int) -> void:
 	tw.tween_property(_dice_node, "rotation_degrees", target_rot + Vector3(360.0, 540.0, 360.0), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw.finished
 	_dice_node.rotation_degrees = target_rot
-	await get_tree().create_timer(0.30).timeout
+	await get_tree().create_timer(0.55).timeout
 	if is_instance_valid(_dice_node):
 		_dice_node.visible = false
 
@@ -643,15 +720,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		var de := event as InputEventScreenDrag
 		_cam_yaw -= de.relative.x * 0.35
 		if _is_tower:
-			_cam_target_y = clampf(_cam_target_y + de.relative.y * 0.035, 3.0, 15.5)
+			_cam_target_y = clampf(_cam_target_y + de.relative.y * 0.035, 1.5, 18.5)
 			_cam_pitch = clampf(_cam_pitch, -32.0, 14.0)
 		else:
 			_cam_pitch = clampf(_cam_pitch - de.relative.y * 0.25, -78.0, -24.0)
 		_update_camera()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		var min_d: float = 11.0 if _is_tower else 9.5
-		var max_d: float = 30.0 if _is_tower else 22.0
+		var min_d: float = 10.5 if _is_tower else 9.5
+		var max_d: float = 34.0 if _is_tower else 22.0
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_dragging_cam = mb.pressed
 			_last_drag_pos = mb.position
@@ -665,7 +742,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		_cam_yaw -= mm.relative.x * 0.35
 		if _is_tower:
-			_cam_target_y = clampf(_cam_target_y + mm.relative.y * 0.035, 3.0, 15.5)
+			_cam_target_y = clampf(_cam_target_y + mm.relative.y * 0.035, 1.5, 18.5)
 		else:
 			_cam_pitch = clampf(_cam_pitch - mm.relative.y * 0.25, -78.0, -24.0)
 		_update_camera()
